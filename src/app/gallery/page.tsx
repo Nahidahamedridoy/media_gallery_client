@@ -6,6 +6,33 @@ export const metadata: Metadata = {
   title: "Gallery — Shotsby_anikkk Photographic Archive",
   description:
     "Explore curated photography and short visual films across architecture, landscape, coastal, and atmospheric studies.",
+  alternates: {
+    canonical: "/gallery",
+  },
+  openGraph: {
+    type: "website",
+    url: "/gallery",
+    siteName: "Shotsby_anikkk",
+    title: "Gallery — Shotsby_anikkk Photographic Archive",
+    description:
+      "Explore curated photography and short visual films across architecture, landscape, coastal, and atmospheric studies.",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Shotsby_anikkk — Photographic Archive",
+        type: "image/jpeg",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Gallery — Shotsby_anikkk Photographic Archive",
+    description:
+      "Explore curated photography and short visual films across architecture, landscape, coastal, and atmospheric studies.",
+    images: ["/og-image.jpg"],
+  },
 };
 
 export default function GalleryPage() {

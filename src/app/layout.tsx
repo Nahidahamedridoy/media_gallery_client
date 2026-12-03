@@ -23,10 +23,48 @@ const cormorant = Cormorant_Garamond({
   style: ["normal", "italic"],
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://shotsby-anikkk.vercel.app");
+
+const SITE_TITLE = "Shotsby_anikkk — Photographic Archive";
+const SITE_DESCRIPTION =
+  "A curated editorial photography gallery by Nazmul Islam Khan Anik, dedicated to quiet light, architectural stillness, and timeless visual storytelling.";
+
 export const metadata: Metadata = {
-  title: "Shotsby_anikkk — Photographic Archive",
-  description:
-    "A curated editorial photography gallery dedicated to quiet light, architectural stillness, and timeless visual storytelling.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Shotsby_anikkk",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: SITE_TITLE,
+        type: "image/jpeg",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og-image.jpg"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
