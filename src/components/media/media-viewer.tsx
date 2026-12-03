@@ -4,13 +4,14 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { GalleryMediaItem } from "@/data/gallery-mock";
+import { AnimatePresence, motion } from "framer-motion";
+import type { PublicMediaItem } from "@/lib/api";
 import { Button, buttonClasses } from "@/components/ui/button";
 
 interface MediaViewerProps {
-  item: GalleryMediaItem;
-  prevItem: GalleryMediaItem;
-  nextItem: GalleryMediaItem;
+  item: PublicMediaItem;
+  prevItem: PublicMediaItem | null;
+  nextItem: PublicMediaItem | null;
   currentIndex: number;
   totalCount: number;
 }
@@ -25,9 +26,12 @@ export function MediaViewer({
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
-  const isVideo = item.type === "video";
+  const isVideo = item.mediaType === "video";
+  const year = item.createdAt
+    ? String(new Date(item.createdAt).getFullYear())
+    : "";
   const formattedIndex = String(currentIndex + 1).padStart(2, "0");
-  const formattedTotal = String(totalCount).padStart(2, "0");
+  const formattedTotal = String(Math.max(1, totalCount)).padStart(2, "0");
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -41,12 +45,12 @@ export function MediaViewer({
         return;
       }
 
-      if (event.key === "ArrowLeft") {
+      if (event.key === "ArrowLeft" && prevItem) {
         event.preventDefault();
-        router.push(`/media/${prevItem.id}`);
-      } else if (event.key === "ArrowRight") {
+        router.push(`/media/${prevItem._id}`);
+      } else if (event.key === "ArrowRight" && nextItem) {
         event.preventDefault();
-        router.push(`/media/${nextItem.id}`);
+        router.push(`/media/${nextItem._id}`);
       } else if (event.key === "Escape") {
         event.preventDefault();
         if (isFullscreen) {
@@ -59,7 +63,7 @@ export function MediaViewer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen, nextItem.id, prevItem.id, router]);
+  }, [isFullscreen, nextItem, prevItem, router]);
 
   return (
     <div className="py-8 md:py-12 lg:py-16">
@@ -93,46 +97,50 @@ export function MediaViewer({
             </span>
 
             <div className="flex items-center gap-1.5">
-              <Link
-                href={`/media/${prevItem.id}`}
-                aria-label={`Previous work: ${prevItem.title}`}
-                title={`Previous: ${prevItem.title}`}
-                className={buttonClasses({ variant: "outline", size: "icon" })}
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+              {prevItem && (
+                <Link
+                  href={`/media/${prevItem._id}`}
+                  aria-label={`Previous work: ${prevItem.title}`}
+                  title={`Previous: ${prevItem.title}`}
+                  className={buttonClasses({ variant: "outline", size: "icon" })}
                 >
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
-              </Link>
-              <Link
-                href={`/media/${nextItem.id}`}
-                aria-label={`Next work: ${nextItem.title}`}
-                title={`Next: ${nextItem.title}`}
-                className={buttonClasses({ variant: "outline", size: "icon" })}
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </Link>
+              )}
+              {nextItem && (
+                <Link
+                  href={`/media/${nextItem._id}`}
+                  aria-label={`Next work: ${nextItem.title}`}
+                  title={`Next: ${nextItem.title}`}
+                  className={buttonClasses({ variant: "outline", size: "icon" })}
                 >
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </Link>
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </Link>
+              )}
               {!isVideo && (
                 <Button
                   variant="outline"
@@ -169,9 +177,8 @@ export function MediaViewer({
           <div className="overflow-hidden border border-border bg-black shadow-md">
             <div className="relative aspect-video w-full">
               <video
-                key={item.id}
-                src={item.videoUrl}
-                poster={item.thumbnailUrl}
+                key={item._id}
+                src={item.url}
                 controls
                 playsInline
                 preload="metadata"
@@ -191,8 +198,8 @@ export function MediaViewer({
               className="relative block h-[52vh] min-h-[320px] w-full cursor-zoom-in overflow-hidden bg-surface-elevated sm:h-[64vh] lg:h-[72vh]"
             >
               <Image
-                src={item.thumbnailUrl}
-                alt={item.alt}
+                src={item.url}
+                alt={item.title}
                 fill
                 priority
                 sizes="(max-width: 768px) 100vw, (max-width: 1312px) 92vw, 1216px"
@@ -206,18 +213,24 @@ export function MediaViewer({
         <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="lg:col-span-8">
             <div className="mb-3 flex flex-wrap items-center gap-3">
-              <span className="editorial-eyebrow">{item.category}</span>
-              <span aria-hidden="true" className="text-foreground-subtle">
-                &middot;
+              <span className="editorial-eyebrow">
+                {item.category?.name ?? "Uncategorized"}
               </span>
-              <span className="font-mono text-[0.6875rem] tracking-[0.16em] text-foreground-subtle uppercase">
-                {item.year}
-              </span>
+              {year && (
+                <>
+                  <span aria-hidden="true" className="text-foreground-subtle">
+                    &middot;
+                  </span>
+                  <span className="font-mono text-[0.6875rem] tracking-[0.16em] text-foreground-subtle uppercase">
+                    {year}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true" className="text-foreground-subtle">
                 &middot;
               </span>
               <span className="font-mono text-[0.6875rem] tracking-[0.16em] text-accent uppercase">
-                {isVideo ? `Film${item.duration ? ` · ${item.duration}` : ""}` : "Photograph"}
+                {isVideo ? "Film" : "Photograph"}
               </span>
             </div>
 
@@ -225,9 +238,11 @@ export function MediaViewer({
               {item.title}
             </h1>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-foreground-muted">
-              {item.description}
-            </p>
+            {item.description && (
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-foreground-muted">
+                {item.description}
+              </p>
+            )}
           </div>
 
           <div className="border-t border-border pt-6 lg:col-span-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
@@ -246,40 +261,53 @@ export function MediaViewer({
         </div>
 
         {/* Bottom Prev / Next Strip */}
-        <nav
-          aria-label="Adjacent works"
-          className="mt-14 grid gap-4 border-t border-border pt-8 sm:grid-cols-2"
-        >
-          <Link
-            href={`/media/${prevItem.id}`}
-            className="group flex flex-col gap-1.5 border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+        {(prevItem || nextItem) && (
+          <nav
+            aria-label="Adjacent works"
+            className="mt-14 grid gap-4 border-t border-border pt-8 sm:grid-cols-2"
           >
-            <span className="editorial-eyebrow">&larr; Previous Work</span>
-            <span className="font-serif text-xl text-foreground transition-colors group-hover:text-accent">
-              {prevItem.title}
-            </span>
-          </Link>
+            {prevItem ? (
+              <Link
+                href={`/media/${prevItem._id}`}
+                className="group flex flex-col gap-1.5 border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+              >
+                <span className="editorial-eyebrow">&larr; Previous Work</span>
+                <span className="font-serif text-xl text-foreground transition-colors group-hover:text-accent">
+                  {prevItem.title}
+                </span>
+              </Link>
+            ) : (
+              <div />
+            )}
 
-          <Link
-            href={`/media/${nextItem.id}`}
-            className="group flex flex-col gap-1.5 border border-border bg-surface p-5 text-left transition-colors hover:border-border-strong sm:text-right"
-          >
-            <span className="editorial-eyebrow">Next Work &rarr;</span>
-            <span className="font-serif text-xl text-foreground transition-colors group-hover:text-accent">
-              {nextItem.title}
-            </span>
-          </Link>
-        </nav>
+            {nextItem && (
+              <Link
+                href={`/media/${nextItem._id}`}
+                className="group flex flex-col gap-1.5 border border-border bg-surface p-5 text-left transition-colors hover:border-border-strong sm:text-right"
+              >
+                <span className="editorial-eyebrow">Next Work &rarr;</span>
+                <span className="font-serif text-xl text-foreground transition-colors group-hover:text-accent">
+                  {nextItem.title}
+                </span>
+              </Link>
+            )}
+          </nav>
+        )}
       </div>
 
       {/* Full-Screen Photo Lightbox */}
-      {!isVideo && isFullscreen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${item.title} full-screen viewer`}
-          className="fixed inset-0 z-50 flex flex-col bg-background/97 backdrop-blur-md"
-        >
+      <AnimatePresence>
+        {!isVideo && isFullscreen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${item.title} full-screen viewer`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-50 flex flex-col bg-background/97 backdrop-blur-md"
+          >
           {/* Top Lightbox Bar */}
           <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-8">
             <div className="flex items-baseline gap-3">
@@ -287,7 +315,8 @@ export function MediaViewer({
                 {item.title}
               </span>
               <span className="hidden font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase sm:inline">
-                {item.category} &middot; {item.year}
+                {item.category?.name ?? "Uncategorized"}
+                {year ? ` · ${year}` : ""}
               </span>
             </div>
 
@@ -323,8 +352,8 @@ export function MediaViewer({
           <div className="relative flex-1 p-4 sm:p-8 md:p-12">
             <div className="relative h-full w-full">
               <Image
-                src={item.thumbnailUrl}
-                alt={item.alt}
+                src={item.url}
+                alt={item.title}
                 fill
                 priority
                 sizes="100vw"
@@ -332,48 +361,52 @@ export function MediaViewer({
               />
             </div>
 
-            {/* Side Prev / Next Controls */}
-            <Link
-              href={`/media/${prevItem.id}`}
-              aria-label={`Previous work: ${prevItem.title}`}
-              className="btn btn-secondary btn-icon absolute top-1/2 left-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:left-8"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            {prevItem && (
+              <Link
+                href={`/media/${prevItem._id}`}
+                aria-label={`Previous work: ${prevItem.title}`}
+                className="btn btn-secondary btn-icon absolute top-1/2 left-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:left-8"
               >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </Link>
-            <Link
-              href={`/media/${nextItem.id}`}
-              aria-label={`Next work: ${nextItem.title}`}
-              className="btn btn-secondary btn-icon absolute top-1/2 right-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:right-8"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </Link>
+            )}
+            {nextItem && (
+              <Link
+                href={`/media/${nextItem._id}`}
+                aria-label={`Next work: ${nextItem.title}`}
+                className="btn btn-secondary btn-icon absolute top-1/2 right-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:right-8"
               >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </Link>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </Link>
+            )}
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -48,6 +48,9 @@ export function MediaUploadForm() {
   const { showToast } = useToast();
 
   const [categories, setCategories] = React.useState<AdminCategory[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = React.useState(true);
+  const [categoryError, setCategoryError] = React.useState<string | null>(null);
+  const [categoryReloadKey, setCategoryReloadKey] = React.useState(0);
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState("");
@@ -65,20 +68,45 @@ export function MediaUploadForm() {
     if (!token) return;
     let active = true;
 
-    getAdminCategoriesRequest(token)
-      .then((res) => {
+    const loadCategories = async () => {
+      setIsLoadingCategories(true);
+      setCategoryError(null);
+
+      try {
+        const res = await getAdminCategoriesRequest(token);
         if (active) {
           setCategories(res.data);
         }
-      })
-      .catch(() => {
-        // Optional category list; form still works with Uncategorized
-      });
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiClientError && error.status === 401) {
+          logout({ silent: true });
+          showToast({
+            variant: "error",
+            title: "Session expired",
+            description: error.message,
+          });
+          router.replace("/admin/login");
+          return;
+        }
+        setCategoryError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load categories."
+        );
+      } finally {
+        if (active) {
+          setIsLoadingCategories(false);
+        }
+      }
+    };
+
+    loadCategories();
 
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, categoryReloadKey, logout, router, showToast]);
 
   // Revoke object URL on change or unmount
   React.useEffect(() => {
@@ -364,26 +392,64 @@ export function MediaUploadForm() {
         {/* Category & Publication Status */}
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <label
-              htmlFor="upload-category"
-              className="mb-2 block font-mono text-[0.6875rem] tracking-[0.16em] text-foreground-muted uppercase"
-            >
-              Category
-            </label>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label
+                htmlFor="upload-category"
+                className="block font-mono text-[0.6875rem] tracking-[0.16em] text-foreground-muted uppercase"
+              >
+                Category
+              </label>
+              <Link
+                href="/admin/categories"
+                className="font-mono text-[0.625rem] tracking-[0.12em] text-accent uppercase hover:underline"
+              >
+                Manage Categories
+              </Link>
+            </div>
             <select
               id="upload-category"
               value={categoryId}
-              disabled={isUploading}
+              disabled={isUploading || isLoadingCategories}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-11 w-full rounded-[var(--radius-sm)] border border-border bg-background px-3.5 text-sm text-foreground focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-[var(--radius-sm)] border border-border bg-background px-3.5 text-sm text-foreground focus:border-accent focus:outline-none disabled:opacity-60"
             >
-              <option value="">Uncategorized</option>
+              {isLoadingCategories ? (
+                <option value="">Loading categories...</option>
+              ) : (
+                <option value="">Uncategorized</option>
+              )}
               {categories.map((cat) => (
                 <option key={cat._id} value={cat._id}>
                   {cat.name}
                 </option>
               ))}
             </select>
+            {categoryError && (
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-red-600 dark:text-red-400">
+                <span>{categoryError}</span>
+                <button
+                  type="button"
+                  onClick={() => setCategoryReloadKey((k) => k + 1)}
+                  className="font-mono text-[0.65rem] uppercase underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {!isLoadingCategories &&
+              !categoryError &&
+              categories.length === 0 && (
+                <p className="mt-1.5 text-xs text-foreground-muted">
+                  No categories exist yet.{" "}
+                  <Link
+                    href="/admin/categories"
+                    className="text-accent underline hover:opacity-80"
+                  >
+                    Create a category
+                  </Link>{" "}
+                  or upload as Uncategorized.
+                </p>
+              )}
           </div>
 
           <div>

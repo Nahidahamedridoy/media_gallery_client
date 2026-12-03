@@ -1,133 +1,204 @@
+"use client";
+
+import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/button";
+import { getPublicGalleryRequest, type PublicMediaItem } from "@/lib/api";
+import { Button, buttonClasses } from "@/components/ui/button";
 
-interface PreviewPlate {
-  id: string;
-  plate: string;
-  title: string;
-  category: string;
+function CollectionPlate({
+  item,
+  plateNumber,
+  aspectClass,
+}: {
+  item: PublicMediaItem;
+  plateNumber: string;
   aspectClass: string;
-  imageUrl: string;
-  alt: string;
+}) {
+  const isVideo = item.mediaType === "video";
+
+  return (
+    <figure className="group flex flex-col">
+      <Link
+        href={`/media/${item._id}`}
+        className={`relative w-full overflow-hidden border border-border bg-surface-elevated transition-colors duration-300 group-hover:border-border-strong ${aspectClass}`}
+      >
+        {isVideo ? (
+          <video
+            src={item.url}
+            muted
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <Image
+            src={item.url}
+            alt={item.title}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 45vw"
+            className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        )}
+
+        {isVideo && (
+          <span className="pointer-events-none absolute top-3 right-3 border border-white/25 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm">
+            Film
+          </span>
+        )}
+      </Link>
+
+      <figcaption className="mt-3.5 flex items-baseline justify-between gap-4">
+        <Link
+          href={`/media/${item._id}`}
+          className="line-clamp-1 font-serif text-xl text-foreground transition-colors hover:text-accent sm:text-2xl"
+        >
+          {item.title}
+        </Link>
+        <span className="shrink-0 font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase">
+          {plateNumber} &middot; {item.category?.name ?? "Archive"}
+        </span>
+      </figcaption>
+    </figure>
+  );
 }
 
-const PREVIEW_PLATES: PreviewPlate[] = [
-  {
-    id: "plate-01",
-    plate: "Plate I",
-    title: "Veil of Cedar Mist",
-    category: "Atmosphere",
-    aspectClass: "aspect-[3/4]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=85",
-    alt: "Fog drifting across layered forest ridges at dawn",
-  },
-  {
-    id: "plate-02",
-    plate: "Plate II",
-    title: "Avenue After Rain",
-    category: "Urban Stillness",
-    aspectClass: "aspect-[4/3]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=85",
-    alt: "Quiet city perspective framed by architecture and soft haze",
-  },
-  {
-    id: "plate-03",
-    plate: "Plate III",
-    title: "Nocturne Ridge",
-    category: "Night Study",
-    aspectClass: "aspect-[4/5]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=85",
-    alt: "Snow-dusted mountain peaks beneath a clear starlit sky",
-  },
-  {
-    id: "plate-04",
-    plate: "Plate IV",
-    title: "Glass & Timber",
-    category: "Architecture",
-    aspectClass: "aspect-[1/1]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1200&q=85",
-    alt: "Modern residential structure surrounded by tranquil greenery",
-  },
-  {
-    id: "plate-05",
-    plate: "Plate V",
-    title: "Alpine Mirror",
-    category: "Landscape",
-    aspectClass: "aspect-[3/4]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=85",
-    alt: "Still alpine lake reflecting dramatic mountain cliffs",
-  },
-  {
-    id: "plate-06",
-    plate: "Plate VI",
-    title: "Golden Clearing",
-    category: "Natural Light",
-    aspectClass: "aspect-[4/3]",
-    imageUrl:
-      "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=85",
-    alt: "Sunlight breaking over an expansive mountain valley",
-  },
-];
-
 export function CuratedPreviewSection() {
+  const [items, setItems] = React.useState<PublicMediaItem[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [reloadKey, setReloadKey] = React.useState(0);
+
+  React.useEffect(() => {
+    let active = true;
+
+    const loadCollection = async () => {
+      setIsLoading(true);
+      setErrorMessage(null);
+
+      try {
+        const res = await getPublicGalleryRequest({ page: 1, limit: 6 });
+        if (active) {
+          setItems(res.data);
+        }
+      } catch (error) {
+        if (active) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Failed to load curated collection."
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadCollection();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const leadItems = items.slice(0, 2);
+  const secondaryItems = items.slice(2, 6);
+
   return (
     <section className="section-editorial border-b border-border bg-surface/40">
       <div className="container-editorial">
         {/* Section Header */}
         <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="editorial-eyebrow mb-3">Curated Gallery Preview</p>
-            <h2 className="editorial-title text-3xl sm:text-4xl md:text-5xl">
-              Selected Archival Plates
+            <p className="editorial-eyebrow mb-3">Curated Collection</p>
+            <h2 className="editorial-title text-4xl sm:text-5xl md:text-6xl">
+              Selected <span className="italic text-accent">Plates</span>
             </h2>
           </div>
 
           <Link
             href="/gallery"
-            className={buttonClasses({ variant: "outline", size: "md" })}
+            className={buttonClasses({ variant: "ghost", size: "md" })}
           >
-            Open Full Gallery
+            View Full Index &rarr;
           </Link>
         </div>
 
-        {/* Responsive Masonry-Style Grid */}
-        <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3 lg:gap-8 lg:space-y-8">
-          {PREVIEW_PLATES.map((item) => (
-            <figure
-              key={item.id}
-              className="group break-inside-avoid overflow-hidden border border-border bg-surface p-3 shadow-sm transition-all duration-300 hover:border-border-strong hover:shadow-md"
-            >
-              <div
-                className={`relative w-full overflow-hidden bg-surface-elevated ${item.aspectClass}`}
+        {/* Content States */}
+        {isLoading ? (
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="aspect-[16/10] animate-pulse bg-surface-elevated lg:col-span-7" />
+            <div className="aspect-[4/3] animate-pulse bg-surface-elevated lg:col-span-5" />
+          </div>
+        ) : errorMessage ? (
+          <div className="surface-card mx-auto max-w-xl px-6 py-14 text-center">
+            <p className="editorial-eyebrow mb-2 text-red-600 dark:text-red-400">
+              Connection Issue
+            </p>
+            <p className="text-sm text-foreground-muted">{errorMessage}</p>
+            <div className="mt-5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setReloadKey((k) => k + 1)}
               >
-                <Image
-                  src={item.imageUrl}
-                  alt={item.alt}
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-
-              <figcaption className="flex items-baseline justify-between gap-4 px-1 pt-3.5 pb-1">
-                <div>
-                  <span className="font-serif text-lg text-foreground">
-                    {item.title}
-                  </span>
+                Try Again
+              </Button>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="surface-card mx-auto max-w-xl px-6 py-14 text-center">
+            <p className="editorial-eyebrow mb-2">Curated Collection</p>
+            <p className="text-sm text-foreground-muted">
+              No published plates are currently available in the collection.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-10 lg:space-y-12">
+            {/* Lead Editorial Composition */}
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+              {leadItems[0] && (
+                <div
+                  className={
+                    leadItems.length > 1 ? "lg:col-span-7" : "lg:col-span-12"
+                  }
+                >
+                  <CollectionPlate
+                    item={leadItems[0]}
+                    plateNumber="01"
+                    aspectClass="aspect-[16/10]"
+                  />
                 </div>
-                <span className="font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase">
-                  {item.plate} &middot; {item.category}
-                </span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+              )}
+
+              {leadItems[1] && (
+                <div className="lg:col-span-5">
+                  <CollectionPlate
+                    item={leadItems[1]}
+                    plateNumber="02"
+                    aspectClass="aspect-[4/3]"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Secondary Plates Row */}
+            {secondaryItems.length > 0 && (
+              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                {secondaryItems.map((item, idx) => (
+                  <CollectionPlate
+                    key={item._id}
+                    item={item}
+                    plateNumber={String(idx + 3).padStart(2, "0")}
+                    aspectClass="aspect-[4/3]"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

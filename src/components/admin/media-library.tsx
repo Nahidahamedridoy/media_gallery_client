@@ -8,6 +8,7 @@ import {
   ApiClientError,
   getAdminCategoriesRequest,
   getAdminMediaRequest,
+  updateAdminMediaRequest,
   type AdminCategory,
   type AdminMediaItem,
   type PaginationMeta,
@@ -16,6 +17,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useToast } from "@/components/ui/toast-provider";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
+import { EditMediaModal } from "@/components/admin/edit-media-modal";
+import { DeleteMediaModal } from "@/components/admin/delete-media-modal";
 
 type MediaTypeFilter = "" | "image" | "video";
 type StatusFilter = "" | "true" | "false";
@@ -54,6 +57,14 @@ export function MediaLibrary() {
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
 
+  const [editingItem, setEditingItem] = React.useState<AdminMediaItem | null>(
+    null
+  );
+  const [deletingItem, setDeletingItem] = React.useState<AdminMediaItem | null>(
+    null
+  );
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
+
   // Debounce search input
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -81,7 +92,7 @@ export function MediaLibrary() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, reloadKey]);
 
   // Fetch media items
   React.useEffect(() => {
@@ -163,6 +174,73 @@ export function MediaLibrary() {
     setCategoryId("");
     setIsPublished("");
     setPage(1);
+  };
+
+  const handleTogglePublish = async (item: AdminMediaItem) => {
+    if (!token || togglingId === item._id) return;
+
+    setTogglingId(item._id);
+    const nextStatus = !item.isPublished;
+
+    try {
+      const response = await updateAdminMediaRequest(token, item._id, {
+        isPublished: nextStatus,
+      });
+
+      setItems((prev) =>
+        prev.map((entry) => (entry._id === item._id ? response.data : entry))
+      );
+
+      showToast({
+        variant: "success",
+        title: nextStatus ? "Media published" : "Media unpublished",
+        description: `"${response.data.title}" is now ${
+          nextStatus ? "published" : "unpublished"
+        }.`,
+      });
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 401) {
+        logout({ silent: true });
+        showToast({
+          variant: "error",
+          title: "Session expired",
+          description: error.message,
+        });
+        router.replace("/admin/login");
+        return;
+      }
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to update publication status.";
+      showToast({
+        variant: "error",
+        title: "Status update failed",
+        description: message,
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleItemSaved = (updated: AdminMediaItem) => {
+    setItems((prev) =>
+      prev.map((entry) => (entry._id === updated._id ? updated : entry))
+    );
+  };
+
+  const handleItemDeleted = (deletedId: string) => {
+    setItems((prev) => {
+      const next = prev.filter((entry) => entry._id !== deletedId);
+      if (next.length === 0 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      }
+      return next;
+    });
+    setPagination((prev) =>
+      prev ? { ...prev, total: Math.max(0, prev.total - 1) } : prev
+    );
   };
 
   return (
@@ -433,6 +511,38 @@ export function MediaLibrary() {
                       <span>{isVideo ? "Film" : "Photograph"}</span>
                       <span>{formatDate(item.createdAt)}</span>
                     </div>
+
+                    {/* Management Actions */}
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={togglingId === item._id}
+                        onClick={() => handleTogglePublish(item)}
+                        className="flex-1"
+                      >
+                        {togglingId === item._id
+                          ? "Updating..."
+                          : item.isPublished
+                            ? "Unpublish"
+                            : "Publish"}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setEditingItem(item)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeletingItem(item)}
+                        className="text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 </article>
               );
@@ -466,6 +576,23 @@ export function MediaLibrary() {
             </div>
           )}
         </>
+      )}
+
+      {editingItem && (
+        <EditMediaModal
+          item={editingItem}
+          categories={categories}
+          onClose={() => setEditingItem(null)}
+          onSaved={handleItemSaved}
+        />
+      )}
+
+      {deletingItem && (
+        <DeleteMediaModal
+          item={deletingItem}
+          onClose={() => setDeletingItem(null)}
+          onDeleted={handleItemDeleted}
+        />
       )}
     </div>
   );

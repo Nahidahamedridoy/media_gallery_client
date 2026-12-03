@@ -21,6 +21,29 @@ export interface AdminCategory {
   name: string;
   slug: string;
   description?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateCategoryPayload {
+  name: string;
+  description?: string;
+}
+
+export interface UpdateCategoryPayload {
+  name?: string;
+  description?: string;
+}
+
+export interface CategoryMutationResponse {
+  success: boolean;
+  message: string;
+  data: AdminCategory;
+}
+
+export interface DeleteCategoryResponse {
+  success: boolean;
+  message: string;
 }
 
 export interface AdminMediaCategoryRef {
@@ -70,6 +93,24 @@ export interface UploadMediaResponse {
   data: AdminMediaItem;
 }
 
+export interface UpdateMediaPayload {
+  title?: string;
+  description?: string;
+  category?: string | null;
+  isPublished?: boolean;
+}
+
+export interface UpdateMediaResponse {
+  success: boolean;
+  message: string;
+  data: AdminMediaItem;
+}
+
+export interface DeleteMediaResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface AdminMediaQuery {
   page?: number;
   limit?: number;
@@ -77,6 +118,51 @@ export interface AdminMediaQuery {
   category?: string;
   isPublished?: "true" | "false" | "";
   search?: string;
+}
+
+export interface PublicCategory {
+  _id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  mediaCount?: number;
+}
+
+export interface PublicMediaItem {
+  _id: string;
+  title: string;
+  description: string;
+  mediaType: "image" | "video";
+  url: string;
+  format?: string;
+  size: number;
+  category: AdminMediaCategoryRef | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicGalleryQuery {
+  page?: number;
+  limit?: number;
+  mediaType?: "image" | "video" | "";
+  category?: string;
+  search?: string;
+}
+
+export interface PublicGalleryListResponse {
+  success: boolean;
+  data: PublicMediaItem[];
+  pagination: PaginationMeta;
+}
+
+export interface PublicCategoriesResponse {
+  success: boolean;
+  data: PublicCategory[];
+}
+
+export interface PublicMediaDetailResponse {
+  success: boolean;
+  data: PublicMediaItem;
 }
 
 export interface ApiErrorDetail {
@@ -349,4 +435,368 @@ export function uploadAdminMediaRequest(
 
     xhr.send(formData);
   });
+}
+
+export async function updateAdminMediaRequest(
+  token: string,
+  id: string,
+  payload: UpdateMediaPayload
+): Promise<UpdateMediaResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/admin/media/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the media server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to update media.";
+    const details = Array.isArray(data?.errors)
+      ? (data.errors as ApiErrorDetail[])
+      : undefined;
+    throw new ApiClientError(message, response.status, details);
+  }
+
+  if (!data || data.success !== true || !data.data) {
+    throw new ApiClientError("Unexpected response from media server.", 502);
+  }
+
+  return data as unknown as UpdateMediaResponse;
+}
+
+export async function deleteAdminMediaRequest(
+  token: string,
+  id: string
+): Promise<DeleteMediaResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/admin/media/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the media server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to delete media.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true) {
+    throw new ApiClientError("Unexpected response from media server.", 502);
+  }
+
+  return data as unknown as DeleteMediaResponse;
+}
+
+export async function createAdminCategoryRequest(
+  token: string,
+  payload: CreateCategoryPayload
+): Promise<CategoryMutationResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/admin/categories`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the categories server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to create category.";
+    const details = Array.isArray(data?.errors)
+      ? (data.errors as ApiErrorDetail[])
+      : undefined;
+    throw new ApiClientError(message, response.status, details);
+  }
+
+  if (!data || data.success !== true || !data.data) {
+    throw new ApiClientError(
+      "Unexpected response from categories server.",
+      502
+    );
+  }
+
+  return data as unknown as CategoryMutationResponse;
+}
+
+export async function updateAdminCategoryRequest(
+  token: string,
+  id: string,
+  payload: UpdateCategoryPayload
+): Promise<CategoryMutationResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/admin/categories/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the categories server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to update category.";
+    const details = Array.isArray(data?.errors)
+      ? (data.errors as ApiErrorDetail[])
+      : undefined;
+    throw new ApiClientError(message, response.status, details);
+  }
+
+  if (!data || data.success !== true || !data.data) {
+    throw new ApiClientError(
+      "Unexpected response from categories server.",
+      502
+    );
+  }
+
+  return data as unknown as CategoryMutationResponse;
+}
+
+export async function deleteAdminCategoryRequest(
+  token: string,
+  id: string
+): Promise<DeleteCategoryResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/admin/categories/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the categories server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to delete category.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true) {
+    throw new ApiClientError(
+      "Unexpected response from categories server.",
+      502
+    );
+  }
+
+  return data as unknown as DeleteCategoryResponse;
+}
+
+export async function getPublicGalleryRequest(
+  query: PublicGalleryQuery = {}
+): Promise<PublicGalleryListResponse> {
+  const baseUrl = getApiBaseUrl();
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.mediaType) params.set("mediaType", query.mediaType);
+  if (query.category) params.set("category", query.category);
+  if (query.search?.trim()) params.set("search", query.search.trim());
+
+  const qs = params.toString();
+  const url = `${baseUrl}/api/gallery${qs ? `?${qs}` : ""}`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the gallery server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to load gallery.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true || !Array.isArray(data.data)) {
+    throw new ApiClientError("Unexpected response from gallery server.", 502);
+  }
+
+  return data as unknown as PublicGalleryListResponse;
+}
+
+export async function getFeaturedGalleryRequest(
+  limit = 6
+): Promise<{ success: boolean; data: PublicMediaItem[] }> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/gallery/featured?limit=${limit}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to reach the gallery server. Please check your connection.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to load featured works.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true || !Array.isArray(data.data)) {
+    throw new ApiClientError("Unexpected response from gallery server.", 502);
+  }
+
+  return data as unknown as { success: boolean; data: PublicMediaItem[] };
+}
+
+export async function getPublicCategoriesRequest(): Promise<PublicCategoriesResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/gallery/categories`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to load gallery categories.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Failed to load categories.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true || !Array.isArray(data.data)) {
+    throw new ApiClientError("Unexpected response from gallery server.", 502);
+  }
+
+  return data as unknown as PublicCategoriesResponse;
+}
+
+export async function getPublicMediaByIdRequest(
+  id: string
+): Promise<PublicMediaDetailResponse> {
+  const baseUrl = getApiBaseUrl();
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/gallery/${id}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiClientError(
+      "Unable to load media details.",
+      0
+    );
+  }
+
+  const data = await parseJsonSafe(response);
+
+  if (!response.ok) {
+    const message =
+      typeof data?.message === "string"
+        ? data.message
+        : "Media not found.";
+    throw new ApiClientError(message, response.status);
+  }
+
+  if (!data || data.success !== true || !data.data) {
+    throw new ApiClientError("Unexpected response from gallery server.", 502);
+  }
+
+  return data as unknown as PublicMediaDetailResponse;
 }

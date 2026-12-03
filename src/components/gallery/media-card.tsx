@@ -1,38 +1,55 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import type { GalleryMediaItem } from "@/data/gallery-mock";
-
-const ASPECT_CLASSES: Record<GalleryMediaItem["aspectRatio"], string> = {
-  portrait: "aspect-[4/5]",
-  landscape: "aspect-[4/3]",
-  square: "aspect-square",
-  tall: "aspect-[3/4]",
-};
+import { motion } from "framer-motion";
+import type { PublicMediaItem } from "@/lib/api";
 
 interface MediaCardProps {
-  item: GalleryMediaItem;
+  item: PublicMediaItem;
+  index?: number;
 }
 
-export function MediaCard({ item }: MediaCardProps) {
-  const isVideo = item.type === "video";
+export function MediaCard({ item, index = 0 }: MediaCardProps) {
+  const isVideo = item.mediaType === "video";
   const actionLabel = isVideo ? "View Video" : "View Photo";
+  const year = item.createdAt
+    ? new Date(item.createdAt).getFullYear()
+    : new Date().getFullYear();
 
   return (
-    <article className="group break-inside-avoid overflow-hidden border border-border bg-surface transition-colors duration-300 hover:border-border-strong">
-      {/* Thumbnail */}
-      <div
-        className={`relative w-full overflow-hidden bg-surface-elevated ${ASPECT_CLASSES[item.aspectRatio]}`}
-      >
-        <Image
-          src={item.thumbnailUrl}
-          alt={item.alt}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-        />
+    <motion.article
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.48,
+        delay: Math.min(index % 12, 8) * 0.04,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className="group flex h-full flex-col overflow-hidden border border-border bg-surface transition-colors duration-300 hover:border-border-strong"
+    >
+      {/* Thumbnail (uniform 4:3) */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-elevated">
+        {isVideo ? (
+          <video
+            src={item.url}
+            muted
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <Image
+            src={item.url}
+            alt={item.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        )}
 
         {isVideo && (
-          <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 border border-white/25 bg-black/55 px-2.5 py-1 text-[0.65rem] font-mono tracking-[0.14em] text-white uppercase backdrop-blur-sm">
+          <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 border border-white/25 bg-black/55 px-2.5 py-1 font-mono text-[0.65rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm">
             <svg
               width="10"
               height="10"
@@ -42,34 +59,38 @@ export function MediaCard({ item }: MediaCardProps) {
             >
               <polygon points="6 3 20 12 6 21 6 3" />
             </svg>
-            <span>{item.duration ?? "Film"}</span>
+            <span>Film</span>
           </div>
         )}
       </div>
 
       {/* Card Content Below Image */}
-      <div className="p-5 sm:p-6">
-        <div className="mb-2.5 flex items-center justify-between gap-3">
-          <span className="editorial-eyebrow">{item.category}</span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[0.625rem] tracking-[0.16em] text-foreground-muted uppercase">
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full ${
-                isVideo ? "bg-accent" : "bg-foreground-subtle"
-              }`}
-            />
-            {isVideo ? "Video" : "Photo"}
-          </span>
+      <div className="flex flex-1 flex-col justify-between gap-5 p-5 sm:p-6">
+        <div>
+          <div className="mb-2.5 flex items-center justify-between gap-3">
+            <span className="editorial-eyebrow">
+              {item.category?.name ?? "Uncategorized"}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[0.625rem] tracking-[0.16em] text-foreground-muted uppercase">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isVideo ? "bg-accent" : "bg-foreground-subtle"
+                }`}
+              />
+              {isVideo ? "Video" : "Photo"}
+            </span>
+          </div>
+
+          <h2 className="line-clamp-2 font-serif text-2xl font-normal tracking-tight text-foreground">
+            {item.title}
+          </h2>
         </div>
 
-        <h2 className="font-serif text-2xl font-normal tracking-tight text-foreground">
-          {item.title}
-        </h2>
-
-        <div className="mt-5 border-t border-border pt-4 flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
           <Link
-            href={`/media/${item.id}`}
-            className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.12em] text-foreground uppercase transition-colors hover:text-accent"
+            href={`/media/${item._id}`}
+            className="inline-flex min-h-[40px] items-center gap-2 text-xs font-medium tracking-[0.12em] text-foreground uppercase transition-colors hover:text-accent"
           >
             <span>{actionLabel}</span>
             <svg
@@ -90,10 +111,10 @@ export function MediaCard({ item }: MediaCardProps) {
           </Link>
 
           <span className="font-mono text-[0.65rem] tracking-[0.14em] text-foreground-subtle">
-            {item.year}
+            {year}
           </span>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

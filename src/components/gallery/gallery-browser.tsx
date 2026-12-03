@@ -1,77 +1,140 @@
 "use client";
 
 import * as React from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  GALLERY_CATEGORIES,
-  GALLERY_MEDIA,
-  type MediaType,
-} from "@/data/gallery-mock";
+  getPublicCategoriesRequest,
+  getPublicGalleryRequest,
+  type PaginationMeta,
+  type PublicCategory,
+  type PublicMediaItem,
+} from "@/lib/api";
 import { MediaCard } from "@/components/gallery/media-card";
 import { Button } from "@/components/ui/button";
 
-type TypeFilter = "all" | MediaType;
+type TypeFilter = "" | "image" | "video";
 
 const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "photo", label: "Photos" },
+  { value: "", label: "All" },
+  { value: "image", label: "Photos" },
   { value: "video", label: "Videos" },
 ];
 
-const INITIAL_VISIBLE_COUNT = 6;
-const LOAD_MORE_STEP = 6;
+const PAGE_LIMIT = 12;
 
 export function GalleryBrowser() {
-  const [selectedCategory, setSelectedCategory] = React.useState<string>("All");
-  const [selectedType, setSelectedType] = React.useState<TypeFilter>("all");
-  const [searchQuery, setSearchQuery] = React.useState<string>("");
-  const [visibleCount, setVisibleCount] = React.useState<number>(
-    INITIAL_VISIBLE_COUNT
+  const [items, setItems] = React.useState<PublicMediaItem[]>([]);
+  const [categories, setCategories] = React.useState<PublicCategory[]>([]);
+  const [pagination, setPagination] = React.useState<PaginationMeta | null>(
+    null
   );
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const [selectedCategory, setSelectedCategory] = React.useState<string>("");
+  const [selectedType, setSelectedType] = React.useState<TypeFilter>("");
+  const [searchInput, setSearchInput] = React.useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState<string>("");
+  const [page, setPage] = React.useState<number>(1);
 
-  const filteredItems = React.useMemo(() => {
-    return GALLERY_MEDIA.filter((item) => {
-      const matchesCategory =
-        selectedCategory === "All" || item.category === selectedCategory;
-      const matchesType =
-        selectedType === "all" || item.type === selectedType;
-      const matchesSearch =
-        normalizedQuery === "" ||
-        item.title.toLowerCase().includes(normalizedQuery);
+  const [isLoading, setIsLoading] = React.useState<boolean>(true);
+  const [isLoadingMore, setIsLoadingMore] = React.useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [reloadKey, setReloadKey] = React.useState<number>(0);
 
-      return matchesCategory && matchesType && matchesSearch;
-    });
-  }, [selectedCategory, selectedType, normalizedQuery]);
+  // Debounce search input
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const visibleItems = filteredItems.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredItems.length;
+  // Fetch published categories
+  React.useEffect(() => {
+    let active = true;
+
+    getPublicCategoriesRequest()
+      .then((res) => {
+        if (active) {
+          setCategories(res.data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: "All" tab remains available
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  // Fetch published media
+  React.useEffect(() => {
+    let active = true;
+
+    const loadGallery = async () => {
+      if (page === 1) {
+        setIsLoading(true);
+      } else {
+        setIsLoadingMore(true);
+      }
+      setErrorMessage(null);
+
+      try {
+        const res = await getPublicGalleryRequest({
+          page,
+          limit: PAGE_LIMIT,
+          mediaType: selectedType,
+          category: selectedCategory,
+          search: debouncedSearch,
+        });
+
+        if (!active) return;
+
+        setItems((prev) => (page === 1 ? res.data : [...prev, ...res.data]));
+        setPagination(res.pagination);
+      } catch (error) {
+        if (!active) return;
+        setErrorMessage(
+          error instanceof Error ? error.message : "Failed to load gallery."
+        );
+      } finally {
+        if (active) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+        }
+      }
+    };
+
+    loadGallery();
+
+    return () => {
+      active = false;
+    };
+  }, [page, selectedType, selectedCategory, debouncedSearch, reloadKey]);
+
   const hasActiveFilters =
-    selectedCategory !== "All" ||
-    selectedType !== "all" ||
-    normalizedQuery !== "";
+    selectedCategory !== "" || selectedType !== "" || debouncedSearch !== "";
 
-  const handleCategoryChange = (category: string) => {
-    setSelectedCategory(category);
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
+  const handleCategoryChange = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    setPage(1);
   };
 
   const handleTypeChange = (type: TypeFilter) => {
     setSelectedType(type);
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
-  };
-
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(event.target.value);
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
+    setPage(1);
   };
 
   const handleResetFilters = () => {
-    setSelectedCategory("All");
-    setSelectedType("all");
-    setSearchQuery("");
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
+    setSelectedCategory("");
+    setSelectedType("");
+    setSearchInput("");
+    setDebouncedSearch("");
+    setPage(1);
   };
+
+  const totalWorks = pagination?.total ?? items.length;
 
   return (
     <div>
@@ -101,17 +164,18 @@ export function GalleryBrowser() {
             <input
               id="gallery-search"
               type="text"
-              value={searchQuery}
-              onChange={handleSearchChange}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search archive by title..."
-              className="h-10 w-full rounded-[var(--radius-sm)] border border-border bg-surface pr-9 pl-10 text-sm text-foreground placeholder:text-foreground-subtle transition-colors focus:border-accent focus:outline-none"
+              className="h-11 w-full rounded-[var(--radius-sm)] border border-border bg-surface pr-10 pl-10 text-sm text-foreground placeholder:text-foreground-subtle transition-colors focus:border-accent focus:outline-none"
             />
-            {searchQuery && (
+            {searchInput && (
               <button
                 type="button"
                 onClick={() => {
-                  setSearchQuery("");
-                  setVisibleCount(INITIAL_VISIBLE_COUNT);
+                  setSearchInput("");
+                  setDebouncedSearch("");
+                  setPage(1);
                 }}
                 aria-label="Clear search"
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 p-1 text-foreground-subtle transition-colors hover:text-foreground"
@@ -137,17 +201,17 @@ export function GalleryBrowser() {
           <div
             role="group"
             aria-label="Filter by media type"
-            className="inline-flex w-fit items-center border border-border bg-surface p-1 rounded-[var(--radius-sm)]"
+            className="inline-flex w-fit items-center rounded-[var(--radius-sm)] border border-border bg-surface p-1"
           >
             {TYPE_OPTIONS.map((option) => {
               const active = selectedType === option.value;
               return (
                 <button
-                  key={option.value}
+                  key={option.label}
                   type="button"
                   onClick={() => handleTypeChange(option.value)}
                   aria-pressed={active}
-                  className={`px-4 py-1.5 text-xs font-medium tracking-[0.08em] uppercase rounded-[2px] transition-colors cursor-pointer ${
+                  className={`min-h-[38px] cursor-pointer rounded-[2px] px-4 py-1.5 text-xs font-medium tracking-[0.08em] uppercase transition-colors ${
                     active
                       ? "bg-foreground text-background"
                       : "text-foreground-muted hover:text-foreground"
@@ -167,68 +231,133 @@ export function GalleryBrowser() {
             aria-label="Filter by category"
             className="flex flex-wrap items-center gap-2"
           >
-            {GALLERY_CATEGORIES.map((category) => {
-              const active = selectedCategory === category;
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === ""}
+              onClick={() => handleCategoryChange("")}
+              className={`min-h-[38px] cursor-pointer rounded-[var(--radius-sm)] border px-3.5 py-1.5 text-xs font-medium tracking-[0.08em] uppercase transition-colors ${
+                selectedCategory === ""
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border bg-transparent text-foreground-muted hover:border-border-strong hover:text-foreground"
+              }`}
+            >
+              All
+            </button>
+
+            {categories.map((category) => {
+              const active = selectedCategory === category._id;
               return (
                 <button
-                  key={category}
+                  key={category._id}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => handleCategoryChange(category)}
-                  className={`border px-3.5 py-1.5 text-xs font-medium tracking-[0.08em] uppercase rounded-[var(--radius-sm)] transition-colors cursor-pointer ${
+                  onClick={() => handleCategoryChange(category._id)}
+                  className={`min-h-[38px] cursor-pointer rounded-[var(--radius-sm)] border px-3.5 py-1.5 text-xs font-medium tracking-[0.08em] uppercase transition-colors ${
                     active
                       ? "border-accent bg-accent text-accent-foreground"
                       : "border-border bg-transparent text-foreground-muted hover:border-border-strong hover:text-foreground"
                   }`}
                 >
-                  {category}
+                  {category.name}
                 </button>
               );
             })}
           </div>
 
           <p className="font-mono text-xs tracking-[0.12em] text-foreground-subtle uppercase">
-            {filteredItems.length}{" "}
-            {filteredItems.length === 1 ? "Work" : "Works"}
+            {isLoading
+              ? "Loading..."
+              : `${totalWorks} ${totalWorks === 1 ? "Work" : "Works"}`}
           </p>
         </div>
       </div>
 
-      {/* Masonry Grid or Empty State */}
-      {visibleItems.length > 0 ? (
-        <>
-          <div className="columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3 lg:gap-8 lg:space-y-8">
-            {visibleItems.map((item) => (
-              <MediaCard key={item.id} item={item} />
-            ))}
-          </div>
-
-          {/* Load More / Archive Footer */}
-          <div className="mt-14 flex flex-col items-center gap-4 border-t border-border pt-10">
-            <p className="font-mono text-xs tracking-[0.14em] text-foreground-subtle uppercase">
-              Showing {visibleItems.length} of {filteredItems.length} works
-            </p>
-            {hasMore && (
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
-              >
-                Load More Works
-              </Button>
-            )}
-          </div>
-        </>
-      ) : (
+      {/* Content States */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="surface-card overflow-hidden animate-pulse"
+            >
+              <div className="aspect-[4/3] w-full bg-surface-elevated" />
+              <div className="space-y-3 p-6">
+                <div className="h-3 w-24 bg-surface-elevated" />
+                <div className="h-6 w-3/4 bg-surface-elevated" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : errorMessage ? (
         <div className="surface-card mx-auto max-w-xl px-6 py-16 text-center">
-          <p className="editorial-eyebrow mb-3">No Matching Works</p>
+          <p className="editorial-eyebrow mb-3 text-red-600 dark:text-red-400">
+            Connection Issue
+          </p>
           <h2 className="editorial-title text-3xl">
-            Nothing found in this selection
+            Unable to load the archive
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-foreground-muted">
-            No photographs or films match your current category, media type, or
-            search criteria. Adjust your filters to explore the full archive.
+            {errorMessage}
+          </p>
+          <div className="mt-7">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
+              Try Again
+            </Button>
+          </div>
+        </div>
+      ) : items.length > 0 ? (
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${selectedCategory}-${selectedType}-${debouncedSearch}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+              {items.map((item, idx) => (
+                <MediaCard key={item._id} item={item} index={idx} />
+              ))}
+            </div>
+
+            {/* Load More / Archive Footer */}
+            <div className="mt-14 flex flex-col items-center gap-4 border-t border-border pt-10">
+              <p className="font-mono text-xs tracking-[0.14em] text-foreground-subtle uppercase">
+                Showing {items.length} of {totalWorks} works
+              </p>
+              {pagination?.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  disabled={isLoadingMore}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  {isLoadingMore ? "Loading..." : "Load More Works"}
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      ) : (
+        <div className="surface-card mx-auto max-w-xl px-6 py-16 text-center">
+          <p className="editorial-eyebrow mb-3">
+            {hasActiveFilters ? "No Matching Works" : "Empty Archive"}
+          </p>
+          <h2 className="editorial-title text-3xl">
+            {hasActiveFilters
+              ? "Nothing found in this selection"
+              : "No published works yet"}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-foreground-muted">
+            {hasActiveFilters
+              ? "No photographs or films match your current category, media type, or search criteria. Adjust your filters to explore the full archive."
+              : "New photographs and visual studies will appear here once published."}
           </p>
           {hasActiveFilters && (
             <div className="mt-7">
