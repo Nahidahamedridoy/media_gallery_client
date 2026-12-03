@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/lib/button-classes";
 
 export default function MediaNotFound() {
   return (

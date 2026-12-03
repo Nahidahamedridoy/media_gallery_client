@@ -89,8 +89,8 @@ export function Navbar() {
           </span>
 
           <span className="flex items-center gap-2.5 sm:gap-3">
-            <span className="font-serif text-lg font-medium tracking-[0.2em] uppercase sm:text-xl">
-              Atelier
+            <span className="font-serif text-lg font-medium tracking-[0.18em] uppercase sm:text-xl">
+              Shotsby_anikkk
             </span>
             <span
               aria-hidden="true"

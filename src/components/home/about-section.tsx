@@ -3,6 +3,14 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Camera, Code2, Mail, Phone } from "lucide-react";
+import {
+  fadeUpVariants,
+  slideInLeftVariants,
+  slideInRightVariants,
+  staggerContainerVariants,
+  staggerItemVariants,
+  VIEWPORT_ONCE,
+} from "@/lib/motion";
 
 function FacebookIcon() {
   return (
@@ -87,31 +95,31 @@ const PHOTOGRAPHER_SOCIALS: {
   href: string;
   icon: React.ReactNode;
 }[] = [
-  {
-    label: "Facebook",
-    sublabel: "Profile",
-    href: "https://www.facebook.com/share/1McThPd1ow/",
-    icon: <FacebookIcon />,
-  },
-  {
-    label: "Instagram",
-    sublabel: "Personal",
-    href: "https://www.instagram.com/iam_anikkk?knvt=eG51YmNxbnZsZHFv",
-    icon: <InstagramIcon />,
-  },
-  {
-    label: "Instagram",
-    sublabel: "Professional",
-    href: "https://www.instagram.com/shotsby_anikkk?gwpx=MTN5ZmI3YW82dGJoNg==",
-    icon: <Camera size={16} strokeWidth={1.5} aria-hidden="true" />,
-  },
-  {
-    label: "LinkedIn",
-    sublabel: "Profile",
-    href: "https://www.linkedin.com/in/nazmul-islam-khan-anik-6a24a3451/",
-    icon: <LinkedinIcon />,
-  },
-];
+    {
+      label: "Facebook",
+      sublabel: "Profile",
+      href: "https://www.facebook.com/share/1McThPd1ow/",
+      icon: <FacebookIcon />,
+    },
+    {
+      label: "Instagram",
+      sublabel: "Personal",
+      href: "https://www.instagram.com/iam_anikkk?knvt=eG51YmNxbnZsZHFv",
+      icon: <InstagramIcon />,
+    },
+    {
+      label: "Instagram",
+      sublabel: "Professional",
+      href: "https://www.instagram.com/shotsby_anikkk?gwpx=MTN5ZmI3YW82dGJoNg==",
+      icon: <Camera size={16} strokeWidth={1.5} aria-hidden="true" />,
+    },
+    {
+      label: "LinkedIn",
+      sublabel: "Profile",
+      href: "https://www.linkedin.com/in/nazmul-islam-khan-anik-6a24a3451/",
+      icon: <LinkedinIcon />,
+    },
+  ];
 
 const PHOTOGRAPHER_PHONES = ["01303845528", "01410145528"] as const;
 const PHOTOGRAPHER_EMAIL = "khananik1920@gmail.com";
@@ -122,25 +130,25 @@ const DEVELOPER_LINKS: {
   icon: React.ReactNode;
   external: boolean;
 }[] = [
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/nahid-ahamed-ridoy/",
-    icon: <LinkedinIcon />,
-    external: true,
-  },
-  {
-    label: "GitHub",
-    href: "https://github.com/Nahidahamedridoy",
-    icon: <GithubIcon />,
-    external: true,
-  },
-  {
-    label: "nahidahamedridoy@gmail.com",
-    href: "mailto:nahidahamedridoy@gmail.com",
-    icon: <Mail size={14} strokeWidth={1.5} aria-hidden="true" />,
-    external: false,
-  },
-];
+    {
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/in/nahid-ahamed-ridoy/",
+      icon: <LinkedinIcon />,
+      external: true,
+    },
+    {
+      label: "GitHub",
+      href: "https://github.com/Nahidahamedridoy",
+      icon: <GithubIcon />,
+      external: true,
+    },
+    {
+      label: "nahidahamedridoy@gmail.com",
+      href: "mailto:nahidahamedridoy@gmail.com",
+      icon: <Mail size={14} strokeWidth={1.5} aria-hidden="true" />,
+      external: false,
+    },
+  ];
 
 export function AboutSection() {
   return (
@@ -152,7 +160,13 @@ export function AboutSection() {
         {/* Top Editorial Profile & Contact Grid */}
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Photographer Profile & Socials */}
-          <div className="lg:col-span-7">
+          <motion.div
+            variants={slideInLeftVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            className="lg:col-span-7"
+          >
             <div className="mb-4 flex items-center gap-3">
               <span aria-hidden="true" className="h-px w-7 bg-accent" />
               <p className="editorial-eyebrow">Photographer &amp; Curator</p>
@@ -164,18 +178,25 @@ export function AboutSection() {
             </h2>
 
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-foreground-muted sm:text-base">
-              Atelier is the personal photographic archive of Nazmul Islam Khan
-              Anik&mdash;a curated exhibition of still photographs and visual
-              stories.
+              Shotsby_anikkk is the personal photographic archive of Nazmul
+              Islam Khan Anik&mdash;a curated exhibition of still photographs
+              and visual stories.
             </p>
 
             {/* Social Profiles */}
             <div className="mt-8">
               <p className="editorial-eyebrow mb-3.5">Social Profiles</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <motion.div
+                variants={staggerContainerVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={VIEWPORT_ONCE}
+                className="grid gap-3 sm:grid-cols-2"
+              >
                 {PHOTOGRAPHER_SOCIALS.map((item) => (
                   <motion.a
                     key={`${item.label}-${item.sublabel}`}
+                    variants={staggerItemVariants}
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -205,12 +226,18 @@ export function AboutSection() {
                     />
                   </motion.a>
                 ))}
-              </div>
+              </motion.div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Direct Contact Card */}
-          <div className="lg:col-span-5">
+          <motion.div
+            variants={slideInRightVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            className="lg:col-span-5"
+          >
             <div className="surface-card flex h-full flex-col justify-between p-6 sm:p-8">
               <div>
                 <p className="editorial-eyebrow mb-2">Direct Contact</p>
@@ -270,15 +297,21 @@ export function AboutSection() {
 
               <div className="mt-7 border-t border-border pt-4">
                 <p className="font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase">
-                  Atelier &middot; Personal Media Archive
+                  Shotsby_anikkk &middot; Personal Media Archive
                 </p>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Separate Developer Credit */}
-        <div className="border-t border-border pt-8">
+        <motion.div
+          variants={fadeUpVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT_ONCE}
+          className="border-t border-border pt-8"
+        >
           <div className="flex flex-col gap-5 border border-border bg-surface p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-3.5">
               <span
@@ -321,7 +354,7 @@ export function AboutSection() {
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

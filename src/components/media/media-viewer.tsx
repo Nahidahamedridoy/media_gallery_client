@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { PublicMediaItem } from "@/lib/api";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { imageRevealVariants } from "@/lib/motion";
 
 interface MediaViewerProps {
   item: PublicMediaItem;
@@ -190,7 +191,12 @@ export function MediaViewer({
             </div>
           </div>
         ) : (
-          <div className="group relative border border-border bg-surface p-3 shadow-md sm:p-5 md:p-8">
+          <motion.div
+            variants={imageRevealVariants}
+            initial="hidden"
+            animate="visible"
+            className="group relative border border-border bg-surface p-3 shadow-md sm:p-5 md:p-8"
+          >
             <button
               type="button"
               onClick={() => setIsFullscreen(true)}
@@ -206,7 +212,7 @@ export function MediaViewer({
                 className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.01]"
               />
             </button>
-          </div>
+          </motion.div>
         )}
 
         {/* Artwork Metadata & Description */}
@@ -308,103 +314,103 @@ export function MediaViewer({
             transition={{ duration: 0.25 }}
             className="fixed inset-0 z-50 flex flex-col bg-background/97 backdrop-blur-md"
           >
-          {/* Top Lightbox Bar */}
-          <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-8">
-            <div className="flex items-baseline gap-3">
-              <span className="font-serif text-lg text-foreground sm:text-xl">
-                {item.title}
-              </span>
-              <span className="hidden font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase sm:inline">
-                {item.category?.name ?? "Uncategorized"}
-                {year ? ` · ${year}` : ""}
-              </span>
+            {/* Top Lightbox Bar */}
+            <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-8">
+              <div className="flex items-baseline gap-3">
+                <span className="font-serif text-lg text-foreground sm:text-xl">
+                  {item.title}
+                </span>
+                <span className="hidden font-mono text-[0.65rem] tracking-[0.16em] text-foreground-subtle uppercase sm:inline">
+                  {item.category?.name ?? "Uncategorized"}
+                  {year ? ` · ${year}` : ""}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="mr-2 font-mono text-xs tracking-[0.16em] text-foreground-subtle">
+                  {formattedIndex} / {formattedTotal}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsFullscreen(false)}
+                  aria-label="Close full-screen viewer"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                  <span>Close</span>
+                </Button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="mr-2 font-mono text-xs tracking-[0.16em] text-foreground-subtle">
-                {formattedIndex} / {formattedTotal}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsFullscreen(false)}
-                aria-label="Close full-screen viewer"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-                <span>Close</span>
-              </Button>
-            </div>
-          </div>
+            {/* Full-Screen Image Stage */}
+            <div className="relative flex-1 p-4 sm:p-8 md:p-12">
+              <div className="relative h-full w-full">
+                <Image
+                  src={item.url}
+                  alt={item.title}
+                  fill
+                  priority
+                  sizes="100vw"
+                  className="object-contain"
+                />
+              </div>
 
-          {/* Full-Screen Image Stage */}
-          <div className="relative flex-1 p-4 sm:p-8 md:p-12">
-            <div className="relative h-full w-full">
-              <Image
-                src={item.url}
-                alt={item.title}
-                fill
-                priority
-                sizes="100vw"
-                className="object-contain"
-              />
+              {prevItem && (
+                <Link
+                  href={`/media/${prevItem._id}`}
+                  aria-label={`Previous work: ${prevItem.title}`}
+                  className="btn btn-secondary btn-icon absolute top-1/2 left-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:left-8"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </Link>
+              )}
+              {nextItem && (
+                <Link
+                  href={`/media/${nextItem._id}`}
+                  aria-label={`Next work: ${nextItem.title}`}
+                  className="btn btn-secondary btn-icon absolute top-1/2 right-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:right-8"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </Link>
+              )}
             </div>
-
-            {prevItem && (
-              <Link
-                href={`/media/${prevItem._id}`}
-                aria-label={`Previous work: ${prevItem.title}`}
-                className="btn btn-secondary btn-icon absolute top-1/2 left-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:left-8"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
-              </Link>
-            )}
-            {nextItem && (
-              <Link
-                href={`/media/${nextItem._id}`}
-                aria-label={`Next work: ${nextItem.title}`}
-                className="btn btn-secondary btn-icon absolute top-1/2 right-4 -translate-y-1/2 rounded-full opacity-85 shadow-md hover:opacity-100 sm:right-8"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </Link>
-            )}
-          </div>
-        </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

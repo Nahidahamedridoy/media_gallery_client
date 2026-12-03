@@ -23,7 +23,7 @@ const HERO_MEDIA: {
   plateCaption: string;
 } = {
   backgroundSrc: null,
-  backgroundAlt: "Atelier exhibition hero photograph",
+  backgroundAlt: "Shotsby_anikkk exhibition hero photograph",
   plateSrc: null,
   plateAlt: "Featured exhibition plate",
   plateCaption: "Plate 00 · Exhibition IV",
@@ -174,7 +174,7 @@ export function HeroSection() {
                 href="/about"
                 className="inline-flex min-h-[44px] items-center border-b border-[#f3efe6]/30 px-1 text-xs font-medium tracking-[0.16em] text-[#f3efe6]/85 uppercase transition-colors duration-300 hover:border-[#b69a72] hover:text-[#b69a72]"
               >
-                About Atelier
+                About Shotsby_anikkk
               </Link>
             </motion.div>
           </div>
@@ -204,7 +204,7 @@ export function HeroSection() {
                       Exhibition Plate
                     </p>
                     <p className="mt-2 font-mono text-[0.625rem] tracking-[0.2em] text-[#b69a72]/80 uppercase">
-                      Atelier &middot; Curated Frame
+                      Shotsby_anikkk &middot; Curated Frame
                     </p>
                     <span className="mt-3 h-px w-8 bg-[#b69a72]/70" />
                   </div>
@@ -212,7 +212,7 @@ export function HeroSection() {
               </div>
               <figcaption className="flex items-center justify-between gap-3 px-1 pt-3 pb-1 font-mono text-[0.625rem] tracking-[0.16em] text-[#f3efe6]/70 uppercase">
                 <span>{HERO_MEDIA.plateCaption}</span>
-                <span className="text-[#b69a72]">Atelier</span>
+                <span className="text-[#b69a72]">Shotsby_anikkk</span>
               </figcaption>
             </figure>
           </motion.div>

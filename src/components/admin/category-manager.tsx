@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { useToast } from "@/components/ui/toast-provider";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 
 function formatDate(isoDate?: string): string {
@@ -390,7 +391,7 @@ export function CategoryManager() {
               type="submit"
               variant="primary"
               size="md"
-              disabled={isCreating}
+              isLoading={isCreating}
               className="w-full"
             >
               {isCreating ? "Creating..." : "Create Category"}
@@ -416,10 +417,11 @@ export function CategoryManager() {
           {isLoading ? (
             <div className="space-y-3">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="surface-card h-24 animate-pulse p-5"
-                />
+                <div key={idx} className="surface-card space-y-3 p-5">
+                  <Skeleton className="h-6 w-40" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
               ))}
             </div>
           ) : errorMessage ? (
@@ -590,7 +592,7 @@ export function CategoryManager() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  disabled={isSavingEdit}
+                  isLoading={isSavingEdit}
                 >
                   {isSavingEdit ? "Saving..." : "Save Changes"}
                 </Button>
@@ -643,7 +645,7 @@ export function CategoryManager() {
                 type="button"
                 variant="primary"
                 size="md"
-                disabled={isDeleting}
+                isLoading={isDeleting}
                 onClick={handleConfirmDelete}
                 className="!border-red-600 !bg-red-600 !text-white hover:!border-red-700 hover:!bg-red-700 dark:!border-red-500 dark:!bg-red-600 dark:hover:!bg-red-500"
               >

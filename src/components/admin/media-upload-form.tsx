@@ -517,7 +517,7 @@ export function MediaUploadForm() {
             type="submit"
             variant="primary"
             size="lg"
-            disabled={isUploading}
+            isLoading={isUploading}
           >
             {isUploading ? "Uploading..." : "Upload Media"}
           </Button>

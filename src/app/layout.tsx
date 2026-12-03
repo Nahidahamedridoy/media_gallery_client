@@ -24,7 +24,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Atelier — Photographic Archive",
+  title: "Shotsby_anikkk — Photographic Archive",
   description:
     "A curated editorial photography gallery dedicated to quiet light, architectural stillness, and timeless visual storytelling.",
 };

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GalleryBrowser } from "@/components/gallery/gallery-browser";
 
 export const metadata: Metadata = {
-  title: "Gallery — Atelier Photographic Archive",
+  title: "Gallery — Shotsby_anikkk Photographic Archive",
   description:
     "Explore curated photography and short visual films across architecture, landscape, coastal, and atmospheric studies.",
 };

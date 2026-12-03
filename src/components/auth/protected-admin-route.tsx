@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Spinner } from "@/components/ui/spinner";
 
 export function ProtectedAdminRoute({
   children,
@@ -23,10 +24,7 @@ export function ProtectedAdminRoute({
       <section className="section-editorial">
         <div className="container-narrow">
           <div className="surface-card flex flex-col items-center justify-center px-6 py-20 text-center">
-            <span
-              aria-hidden="true"
-              className="mb-4 h-6 w-6 animate-spin rounded-full border-2 border-border-strong border-t-accent"
-            />
+            <Spinner size="md" className="mb-4" />
             <p className="editorial-eyebrow">
               {isLoading ? "Verifying Session" : "Redirecting to Sign In"}
             </p>

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { AboutSection } from "@/components/home/about-section";
 
 export const metadata: Metadata = {
-  title: "About — Atelier Photographic Archive",
+  title: "About — Shotsby_anikkk Photographic Archive",
   description:
-    "About Nazmul Islam Khan Anik and the Atelier photographic archive, social profiles, direct inquiries, and developer credit.",
+    "About Nazmul Islam Khan Anik and the Shotsby_anikkk photographic archive, social profiles, direct inquiries, and developer credit.",
 };
 
 export default function AboutPage() {

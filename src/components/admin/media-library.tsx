@@ -16,6 +16,7 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { useToast } from "@/components/ui/toast-provider";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 import { EditMediaModal } from "@/components/admin/edit-media-modal";
 import { DeleteMediaModal } from "@/components/admin/delete-media-modal";
@@ -387,15 +388,12 @@ export function MediaLibrary() {
       {isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="surface-card overflow-hidden animate-pulse"
-            >
-              <div className="aspect-[4/3] w-full bg-surface-elevated" />
+            <div key={idx} className="surface-card overflow-hidden">
+              <Skeleton className="aspect-[4/3] w-full" />
               <div className="space-y-3 p-5">
-                <div className="h-3 w-24 bg-surface-elevated" />
-                <div className="h-6 w-3/4 bg-surface-elevated" />
-                <div className="h-3 w-1/2 bg-surface-elevated" />
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
               </div>
             </div>
           ))}
@@ -517,7 +515,7 @@ export function MediaLibrary() {
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={togglingId === item._id}
+                        isLoading={togglingId === item._id}
                         onClick={() => handleTogglePublish(item)}
                         className="flex-1"
                       >

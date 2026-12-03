@@ -1,51 +1,61 @@
-import * as React from "react";
+"use client";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+import * as React from "react";
+import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  buttonClasses,
+  type ButtonSize,
+  type ButtonVariant,
+} from "@/lib/button-classes";
+import { LUXURY_EASE } from "@/lib/motion";
+
+export { buttonClasses, type ButtonSize, type ButtonVariant };
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  extends Omit<HTMLMotionProps<"button">, "children"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-}
-
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "btn-primary",
-  secondary: "btn-secondary",
-  outline: "btn-outline",
-  ghost: "btn-ghost",
-};
-
-const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "btn-sm",
-  md: "",
-  lg: "btn-lg",
-  icon: "btn-icon",
-};
-
-export function buttonClasses({
-  variant = "primary",
-  size = "md",
-  className = "",
-}: {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  className?: string;
-} = {}) {
-  return ["btn", VARIANT_CLASSES[variant], SIZE_CLASSES[size], className]
-    .filter(Boolean)
-    .join(" ");
+  isLoading?: boolean;
+  children?: React.ReactNode;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = "primary", size = "md", className = "", type = "button", ...props }, ref) => {
+  (
+    {
+      variant = "primary",
+      size = "md",
+      isLoading = false,
+      disabled,
+      className = "",
+      type = "button",
+      children,
+      ...props
+    },
+    ref
+  ) => {
+    const shouldReduceMotion = useReducedMotion();
+    const isDisabled = Boolean(disabled || isLoading);
+
     return (
-      <button
+      <motion.button
         ref={ref}
         type={type}
+        disabled={isDisabled}
+        aria-busy={isLoading || undefined}
+        whileHover={
+          shouldReduceMotion || isDisabled ? undefined : { y: -1 }
+        }
+        whileTap={
+          shouldReduceMotion || isDisabled ? undefined : { scale: 0.985 }
+        }
+        transition={{ duration: 0.18, ease: LUXURY_EASE }}
         className={buttonClasses({ variant, size, className })}
         {...props}
-      />
+      >
+        {isLoading && <Spinner size="sm" />}
+        {children}
+      </motion.button>
     );
   }
 );

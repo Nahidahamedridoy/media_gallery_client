@@ -119,7 +119,7 @@ export function DeleteMediaModal({
             type="button"
             variant="primary"
             size="md"
-            disabled={isDeleting}
+            isLoading={isDeleting}
             onClick={handleConfirmDelete}
             className="!border-red-600 !bg-red-600 !text-white hover:!border-red-700 hover:!bg-red-700 dark:!border-red-500 dark:!bg-red-600 dark:hover:!bg-red-500"
           >

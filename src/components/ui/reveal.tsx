@@ -1,17 +1,35 @@
 "use client";
 
 import * as React from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  fadeUpVariants,
+  slideInLeftVariants,
+  slideInRightVariants,
+  VIEWPORT_ONCE,
+} from "@/lib/motion";
+
+type RevealDirection = "up" | "left" | "right";
 
 interface RevealProps {
   children: React.ReactNode;
   className?: string;
   delay?: number;
+  direction?: RevealDirection;
 }
 
-export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(ref, { once: true, amount: 0.1 });
+const DIRECTION_VARIANTS = {
+  up: fadeUpVariants,
+  left: slideInLeftVariants,
+  right: slideInRightVariants,
+} as const;
+
+export function Reveal({
+  children,
+  className = "",
+  delay = 0,
+  direction = "up",
+}: RevealProps) {
   const shouldReduceMotion = useReducedMotion();
 
   if (shouldReduceMotion) {
@@ -20,14 +38,11 @@ export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
 
   return (
     <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-      transition={{
-        duration: 0.7,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+      variants={DIRECTION_VARIANTS[direction]}
+      initial="hidden"
+      whileInView="visible"
+      viewport={VIEWPORT_ONCE}
+      transition={delay ? { delay } : undefined}
       className={className}
     >
       {children}

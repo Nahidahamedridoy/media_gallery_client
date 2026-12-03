@@ -341,7 +341,7 @@ export function EditMediaModal({
               type="submit"
               variant="primary"
               size="md"
-              disabled={isSaving}
+              isLoading={isSaving}
             >
               {isSaving ? "Saving..." : "Save Changes"}
             </Button>

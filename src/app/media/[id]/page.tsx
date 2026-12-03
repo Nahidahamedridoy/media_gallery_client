@@ -17,14 +17,14 @@ export async function generateMetadata({
   try {
     const { data: item } = await getPublicMediaByIdRequest(id);
     return {
-      title: `${item.title} — Atelier Photographic Archive`,
+      title: `${item.title} — Shotsby_anikkk Photographic Archive`,
       description:
         item.description ||
-        `View ${item.title} in the Atelier Photographic Archive.`,
+        `View ${item.title} in the Shotsby_anikkk Photographic Archive.`,
     };
   } catch {
     return {
-      title: "Work Not Found — Atelier Photographic Archive",
+      title: "Work Not Found — Shotsby_anikkk Photographic Archive",
     };
   }
 }

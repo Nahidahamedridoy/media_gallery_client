@@ -19,7 +19,7 @@ export function Footer() {
               href="/"
               className="inline-block font-serif text-lg font-medium tracking-[0.08em] text-foreground uppercase transition-opacity hover:opacity-80"
             >
-              Atelier
+              Shotsby_anikkk
             </Link>
             <p className="text-sm leading-relaxed text-foreground-muted">
               A curated photographic archive dedicated to quiet light,
@@ -51,7 +51,7 @@ export function Footer() {
               Curated Editions &middot; High-Resolution Prints
             </p>
             <p className="font-mono text-xs text-foreground-subtle">
-              &copy; {currentYear} Atelier Archive. All rights reserved.
+              &copy; {currentYear} Shotsby_anikkk Archive. All rights reserved.
             </p>
             <div className="pt-1">
               <Link

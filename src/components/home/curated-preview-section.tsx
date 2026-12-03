@@ -3,8 +3,17 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { getPublicGalleryRequest, type PublicMediaItem } from "@/lib/api";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/lib/button-classes";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  imageRevealVariants,
+  staggerContainerVariants,
+  staggerItemVariants,
+  VIEWPORT_ONCE,
+} from "@/lib/motion";
 
 function CollectionPlate({
   item,
@@ -18,28 +27,33 @@ function CollectionPlate({
   const isVideo = item.mediaType === "video";
 
   return (
-    <figure className="group flex flex-col">
+    <motion.figure variants={staggerItemVariants} className="group flex flex-col">
       <Link
         href={`/media/${item._id}`}
         className={`relative w-full overflow-hidden border border-border bg-surface-elevated transition-colors duration-300 group-hover:border-border-strong ${aspectClass}`}
       >
-        {isVideo ? (
-          <video
-            src={item.url}
-            muted
-            playsInline
-            preload="metadata"
-            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-          />
-        ) : (
-          <Image
-            src={item.url}
-            alt={item.title}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 45vw"
-            className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-          />
-        )}
+        <motion.div
+          variants={imageRevealVariants}
+          className="relative h-full w-full"
+        >
+          {isVideo ? (
+            <video
+              src={item.url}
+              muted
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <Image
+              src={item.url}
+              alt={item.title}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 45vw"
+              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+          )}
+        </motion.div>
 
         {isVideo && (
           <span className="pointer-events-none absolute top-3 right-3 border border-white/25 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] text-white uppercase backdrop-blur-sm">
@@ -59,7 +73,7 @@ function CollectionPlate({
           {plateNumber} &middot; {item.category?.name ?? "Archive"}
         </span>
       </figcaption>
-    </figure>
+    </motion.figure>
   );
 }
 
@@ -129,8 +143,8 @@ export function CuratedPreviewSection() {
         {/* Content States */}
         {isLoading ? (
           <div className="grid gap-8 lg:grid-cols-12">
-            <div className="aspect-[16/10] animate-pulse bg-surface-elevated lg:col-span-7" />
-            <div className="aspect-[4/3] animate-pulse bg-surface-elevated lg:col-span-5" />
+            <Skeleton className="aspect-[16/10] lg:col-span-7" />
+            <Skeleton className="aspect-[4/3] lg:col-span-5" />
           </div>
         ) : errorMessage ? (
           <div className="surface-card mx-auto max-w-xl px-6 py-14 text-center">
@@ -156,7 +170,13 @@ export function CuratedPreviewSection() {
             </p>
           </div>
         ) : (
-          <div className="space-y-10 lg:space-y-12">
+          <motion.div
+            variants={staggerContainerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            className="space-y-10 lg:space-y-12"
+          >
             {/* Lead Editorial Composition */}
             <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
               {leadItems[0] && (
@@ -197,7 +217,7 @@ export function CuratedPreviewSection() {
                 ))}
               </div>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
     </section>

@@ -3,8 +3,16 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { getFeaturedGalleryRequest, type PublicMediaItem } from "@/lib/api";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/lib/button-classes";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  staggerContainerVariants,
+  staggerItemVariants,
+  VIEWPORT_ONCE,
+} from "@/lib/motion";
 
 export function FeaturedSection() {
   const [items, setItems] = React.useState<PublicMediaItem[]>([]);
@@ -74,10 +82,10 @@ export function FeaturedSection() {
         {isLoading ? (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="animate-pulse space-y-4">
-                <div className="aspect-[4/3] w-full bg-surface-elevated" />
-                <div className="h-3 w-28 bg-surface-elevated" />
-                <div className="h-7 w-2/3 bg-surface-elevated" />
+              <div key={idx} className="space-y-4">
+                <Skeleton className="aspect-[4/3] w-full" />
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-7 w-2/3" />
               </div>
             ))}
           </div>
@@ -112,13 +120,22 @@ export function FeaturedSection() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+          <motion.div
+            variants={staggerContainerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10"
+          >
             {items.map((item) => {
               const isVideo = item.mediaType === "video";
 
               return (
-                <article
+                <motion.article
                   key={item._id}
+                  variants={staggerItemVariants}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.25 }}
                   className="group flex h-full flex-col border border-border bg-surface transition-colors duration-300 hover:border-border-strong"
                 >
                   {/* Media Composition */}
@@ -192,10 +209,10 @@ export function FeaturedSection() {
                       </Link>
                     </div>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
-          </div>
+          </motion.div>
         )}
       </div>
     </section>

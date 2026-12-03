@@ -183,8 +183,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             href="/admin"
             className="flex flex-col leading-none transition-opacity hover:opacity-80"
           >
-            <span className="font-serif text-xl font-medium tracking-[0.06em] uppercase">
-              Atelier
+            <span className="font-serif text-lg font-medium tracking-[0.06em] uppercase">
+              Shotsby_anikkk
             </span>
             <span className="font-mono text-[0.6rem] tracking-[0.2em] text-foreground-subtle uppercase">
               Curator Studio
@@ -226,8 +226,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setSidebarOpenPath(null)}
                 className="flex flex-col leading-none"
               >
-                <span className="font-serif text-xl font-medium tracking-[0.06em] uppercase">
-                  Atelier
+                <span className="font-serif text-lg font-medium tracking-[0.06em] uppercase">
+                  Shotsby_anikkk
                 </span>
                 <span className="font-mono text-[0.6rem] tracking-[0.2em] text-foreground-subtle uppercase">
                   Curator Studio

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 interface FormErrors {
   email?: string;
@@ -73,10 +74,7 @@ export default function AdminLoginPage() {
       <section className="section-editorial">
         <div className="container-narrow">
           <div className="surface-card mx-auto flex max-w-md flex-col items-center justify-center px-6 py-16 text-center">
-            <span
-              aria-hidden="true"
-              className="mb-4 h-6 w-6 animate-spin rounded-full border-2 border-border-strong border-t-accent"
-            />
+            <Spinner size="md" className="mb-4" />
             <p className="editorial-eyebrow">
               {isAuthenticated ? "Redirecting to Admin" : "Checking Session"}
             </p>
@@ -123,7 +121,7 @@ export default function AdminLoginPage() {
                       setErrors((prev) => ({ ...prev, email: undefined }));
                     }
                   }}
-                  placeholder="curator@atelier.archive"
+                  placeholder="admin@shotsbyanikkk.com"
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? "admin-email-error" : undefined}
                   className="h-11 w-full rounded-[var(--radius-sm)] border border-border bg-background px-3.5 text-sm text-foreground placeholder:text-foreground-subtle transition-colors focus:border-accent focus:outline-none"
@@ -222,7 +220,7 @@ export default function AdminLoginPage() {
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={isSubmitting}
+                isLoading={isSubmitting}
                 className="w-full"
               >
                 {isSubmitting ? "Signing in..." : "Sign In"}
